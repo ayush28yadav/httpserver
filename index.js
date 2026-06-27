@@ -1,8 +1,28 @@
-const http = require('http');
-const fs = require('fs');
+import http from 'http';
+import fs from 'fs';
+import nodemailer from 'nodemailer';
+import os from 'os';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
 const hostname = '127.0.0.1';
-const os = require('os');
 const port = 3000;
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: 'nodemailer489@gmail.com',
+    pass: process.env.GOOGLE_APP_PASSWORD?.replace(/\s+/g, ''),
+  },
+});
+
+try {
+  await transporter.verify();
+  console.log('Server is ready to take our messages');
+} catch (err) {
+  console.error('Verification failed:', err);
+}
 
 const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', 'text/plain');
@@ -18,7 +38,34 @@ const server = http.createServer((req, res) => {
     res.end(`OS info:\n${JSON.stringify(info, null, 2)}`);
     return;
   }
+// node mailer 
 
+if(req.url ==='/signup' && req.method === 'POST'){
+  let body = "";
+  req.on("data", (chunk)=>{
+    body+=chunk;
+  })
+
+  req.on("end", async()=>{
+    try{
+      const {name, email}= JSON.parse(body);
+      await transporter.sendMail(
+        {
+          from: "nodemailer489@gmail.com",
+          to : email,
+          subject: " Welcome to our app",
+          text: `HEy ${name}, weclome to our app`
+        }
+      );
+      res.end("email sent");
+    }
+    catch(error){
+       console.log(error);
+       res.end("something went wrong");
+    }
+  });
+  return;
+}
   if (req.url === '/os-memory') {
     const details = {
       totalMemory: os.totalmem(),
@@ -72,4 +119,3 @@ const server = http.createServer((req, res) => {
 server.listen(port, hostname, () => {
   console.log(`Server running at http://${hostname}:${port}/`);
 });
-fs.readFile
